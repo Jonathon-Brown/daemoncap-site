@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Daemon Capital | A white-label AI swing-trading desk</title>
+  <meta name="description" content="Build a systematic trading capability without building a quant department. Daemon Capital licenses a white-label AI swing-trading desk to boutique wealth managers, family offices, and prop firms.">
+  <meta name="theme-color" content="#020617">
+  <link rel="canonical" href="https://daemoncap.com/">
+  <meta property="og:url" content="https://daemoncap.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Daemon Capital | A white-label AI swing-trading desk">
+  <meta property="og:description" content="Six agents. One governed workflow. Build a systematic trading capability without building a quant department.">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23020617'/%3E%3Crect x='7' y='12' width='4' height='10' fill='%23475569'/%3E%3Crect x='14' y='7' width='4' height='16' fill='%2334d399'/%3E%3Crect x='21' y='10' width='4' height='9' fill='%2360a5fa'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+  <!-- Tailwind browser build as requested, pinned with an integrity hash so a CDN release cannot change the live site.
+       shortcut: compiles CSS in the browser; precompile before heavy production traffic. -->
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js" integrity="sha384-t+qLIxS5zM/KF99/doWY+dxTsavdvgayaZt8A9ntLsUjEkiXzYl5M3Ij8zVFPL9j" crossorigin="anonymous"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --font-sans: "Archivo", ui-sans-serif, system-ui, sans-serif;
+      --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+  </style>
+  <style>
+    html { background: #00020a; color-scheme: dark; scrollbar-color: #334155 #00020a; }
+    :root { --gutter: 8px; --panel-r: 22px; }
+    @media (min-width: 640px) { :root { --gutter: 12px; --panel-r: 28px; } }
+    body { font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; caret-color: #34d399; }
+    ::selection { background: rgb(52 211 153 / 0.3); color: #fff; }
+    :focus-visible { outline: 2px solid #6ee7b7; outline-offset: 3px; border-radius: 2px; }
+    a { text-underline-offset: 0.25em; }
+    p { text-wrap: pretty; }
+    .wide { font-stretch: 118%; }
+    .xwide { font-stretch: 125%; }
+    #nav.nav-solid { background: rgb(2 6 23 / 0.9); border-color: #1e293b; }
+
+    /* Hero entrance: content stays visible if animation never runs. */
+    @keyframes rise { from { opacity: 0; transform: translateY(12px); filter: blur(6px); } }
+    .rise { animation: rise 0.7s var(--ease-expo, cubic-bezier(.16,1,.3,1)) both; animation-delay: var(--d, 0s); }
+
+    @media (min-width: 1024px) and (max-height: 860px) {
+      .hero-copy { padding-top: 6.5rem; padding-bottom: 2rem; }
+      .hero-copy h1 { font-size: clamp(2.25rem, 4.2vw, 3.75rem); }
+      .hero-copy > p:first-of-type { margin-top: 1.5rem; }
+      .hero-copy > div { margin-top: 1.75rem; }
+    }
+
+    /* Ticket strip */
+    .stage-bar { display: block; height: 2px; background: #1e293b; overflow: hidden; }
+    .stage-bar > span { display: block; height: 100%; background: #60a5fa; transform: scaleX(0); transform-origin: left;
+      transition: transform 0.9s cubic-bezier(.16,1,.3,1), background-color 0.3s; }
+    .stage .stage-msg { opacity: 0; transform: translateY(4px); transition: opacity 0.4s, transform 0.6s cubic-bezier(.16,1,.3,1); }
+    .stage[data-state="active"] .stage-bar > span { transform: scaleX(1); }
+    .stage[data-state="pass"] .stage-bar > span { transform: scaleX(1); background: #34d399; }
+    .stage[data-state="reject"] .stage-bar > span { transform: scaleX(1); background: #94a3b8; }
+    .stage[data-state="skip"] .stage-bar { opacity: 0.4; }
+    .stage[data-state="skip"] .stage-msg { color: #94a3b8; }
+    .stage:not([data-state="idle"]) .stage-msg { opacity: 1; transform: none; }
+    .stage[data-state="pass"][data-warden] .stage-msg { color: #6ee7b7; }
+    .stage-icon { display: none; }
+    .stage[data-state="pass"] .icon-pass, .stage[data-state="reject"] .icon-reject { display: inline-block; }
+    #ticket[data-rejected] { text-decoration: line-through; text-decoration-color: #94a3b8; color: #94a3b8; }
+
+    /* Architecture connectors: the same left-to-right flow as the ticket strip */
+    .flow { position: relative; }
+    .flow::after { content: ""; position: absolute; background: #1e293b; }
+    .flow > i { position: absolute; width: 5px; height: 5px; border-radius: 9999px; background: #60a5fa; }
+    @media (min-width: 1024px) {
+      .flow::after { top: 50%; right: -2.5rem; width: 2.5rem; height: 1px; }
+      .flow > i { top: calc(50% - 2px); left: 100%; animation: flow-x 2.6s cubic-bezier(.16,1,.3,1) infinite; animation-delay: var(--d, 0s); }
+    }
+    @media (max-width: 1023px) {
+      .flow::after { left: 1.5rem; bottom: -1.5rem; width: 1px; height: 1.5rem; }
+      .flow > i { left: calc(1.5rem - 2px); bottom: -1.5rem; animation: flow-y 2.6s cubic-bezier(.16,1,.3,1) infinite; animation-delay: var(--d, 0s); }
+    }
+    @keyframes flow-x { 0% { transform: translateX(0); opacity: 0; } 15% { opacity: 1; } 70%, 100% { transform: translateX(calc(2.5rem - 5px)); opacity: 0; } }
+    @keyframes flow-y { 0% { transform: translateY(-1.5rem); opacity: 0; } 15% { opacity: 1; } 70%, 100% { transform: translateY(-5px); opacity: 0; } }
+
+    .motion-paused .flow > i { animation-play-state: paused; }
+
+    /* Workflow rail: markers sit on the rule */
+    .rail .marker { position: absolute; width: 7px; height: 7px; left: -4px; top: 1.15rem; }
+    @media (min-width: 768px) {
+      .rail .marker { left: 0; top: -4px; }
+    }
+
+    /* Section panels: rounded sheets on a darker ground */
+    .panel { margin: var(--gutter) var(--gutter) 0; border-radius: var(--panel-r); border: 1px solid rgb(30 41 59 / 0.7); overflow: clip; } /* clip, not hidden: hidden would make each panel a scroll container and freeze the view timelines inside */
+
+    /* Scroll choreography. Browsers without scroll-driven animations get the settled page. */
+    @supports (animation-timeline: view()) {
+      @media (prefers-reduced-motion: no-preference) {
+        #top { animation: hero-inset linear both; animation-timeline: scroll(root); animation-range: 0 45vh; }
+        @keyframes hero-inset { from { clip-path: inset(0 0 0 0 round 0); } to { clip-path: inset(var(--gutter) var(--gutter) 0 var(--gutter) round var(--panel-r)); } }
+        .hero-copy { animation: hero-drift linear both; animation-timeline: scroll(root); animation-range: 0 85vh; }
+        @keyframes hero-drift { to { transform: translateY(-7vh); opacity: 0.6; } } /* floor of 0.6 keeps the primary button crisp while it leaves */
+
+        .panel { animation: panel-rise cubic-bezier(.2,.7,.2,1) both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+        @keyframes panel-rise { from { transform: translateY(7vh) scale(0.965); } }
+
+        [data-reveal] { view-timeline: --reveal block; }
+        [data-reveal] .w { animation: word-in linear both; animation-timeline: --reveal;
+          animation-range: entry calc(20% + var(--i) * 8%) cover calc(16% + var(--i) * 3%); }
+        @keyframes word-in { from { color: #64748b; } } /* slate-500: about 4.1:1, still legible before the reveal */
+
+        .dash-wrap { view-timeline: --dash block; perspective: 1800px; }
+        .dash { transform-origin: 50% 0; animation: dash-in cubic-bezier(.2,.7,.2,1) both; animation-timeline: --dash; animation-range: cover 0% cover 70vh; }
+        @keyframes dash-in { from { transform: rotateX(20deg) scale(0.84) translateY(48px); } }
+        .journal { view-timeline: --journal block; }
+        .dash .jl { animation: line-in linear both; animation-timeline: --journal;
+          animation-range: entry calc(20% + var(--i) * 10%) cover calc(22% + var(--i) * 3.5%); }
+        @keyframes line-in { from { opacity: 0.12; transform: translateX(-6px); } }
+      }
+    }
+
+    /* Term sheet leaders */
+    .leader { flex: 1; min-width: 1.5rem; border-bottom: 1px dotted #334155; margin: 0 1rem 0.45em; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .rise { animation: none; }
+      .flow > i { animation: none; display: none; }
+      #motion-toggle { display: none; }
+      .stage-bar > span, .stage .stage-msg { transition: none; }
+      html { scroll-behavior: auto; }
+    }
+  </style>
+</head>
+<body class="bg-[#00020a] font-sans text-white">
+  <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:bg-white focus:px-4 focus:py-2 focus:text-slate-950">Skip to content</a>
+
+  <!-- Navigation -->
+  <header id="nav" class="fixed inset-x-0 top-0 z-50 border-b border-transparent transition-colors duration-300">
+    <nav class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-6 max-[359px]:px-4" aria-label="Primary">
+      <a href="#top" class="flex items-center gap-2.5 text-white no-underline" aria-label="Daemon Capital, home">
+        <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+          <rect x="2" y="8" width="4" height="9" fill="#475569"/><rect x="3.5" y="5" width="1" height="15" fill="#475569"/>
+          <rect x="9" y="4" width="4" height="13" fill="#34d399"/><rect x="10.5" y="1" width="1" height="19" fill="#34d399"/>
+          <rect x="16" y="7" width="4" height="7" fill="#60a5fa"/><rect x="17.5" y="5" width="1" height="12" fill="#60a5fa"/>
+        </svg>
+        <span class="wide whitespace-nowrap text-[15px] font-semibold tracking-tight max-[359px]:text-sm">Daemon Capital</span>
+      </a>
+      <div class="flex items-center gap-8">
+        <ul class="hidden items-center gap-7 text-sm text-slate-300 md:flex">
+          <li><a class="transition-colors hover:text-white" href="#problem">Problem</a></li>
+          <li><a class="transition-colors hover:text-white" href="#architecture">Architecture</a></li>
+          <li><a class="transition-colors hover:text-white" href="#pricing">Pricing</a></li>
+        </ul>
+        <a href="mailto:jonathon.brown@daemoncap.com?subject=Technical%20demo%20request" class="whitespace-nowrap bg-white px-3 py-2 text-sm font-semibold text-slate-950 transition-colors hover:bg-emerald-200 sm:px-4">
+          <span class="sm:hidden">Book a demo</span><span class="hidden sm:inline">Book a Technical Demo</span>
+        </a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- Hero -->
+    <section id="top" class="relative isolate flex min-h-[100svh] flex-col overflow-hidden bg-slate-950">
+      <canvas id="field" class="absolute inset-0 -z-20 h-full w-full" aria-hidden="true"></canvas>
+      <!-- Scrims keep copy legible: vertical on phones, from the left on wide screens -->
+      <div class="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(2_6_23/0.9)_0%,rgb(2_6_23/0.72)_45%,rgb(2_6_23/0.18)_80%,rgb(2_6_23/0.1)_100%)] lg:bg-[linear-gradient(90deg,#020617_0%,rgb(2_6_23/0.88)_32%,rgb(2_6_23/0.2)_64%,rgb(2_6_23/0)_100%)]" aria-hidden="true"></div>
+      <div class="absolute inset-x-0 top-0 -z-10 h-40 bg-gradient-to-b from-slate-950 to-transparent" aria-hidden="true"></div>
+
+      <div class="hero-copy mx-auto w-full max-w-7xl flex-1 px-6 pb-16 pt-32 sm:pt-40 lg:pt-44">
+        <h1 class="rise wide max-w-[18ch] text-balance text-[clamp(2.25rem,4.6vw,4.5rem)] font-semibold leading-[0.98] tracking-[-0.035em]">
+          <span class="text-slate-400">Your clients already invest with AI.</span>
+          They still want you to make the call.
+        </h1>
+        <p class="rise mt-8 max-w-[44ch] text-pretty text-lg leading-relaxed text-slate-300 sm:text-xl" style="--d:.06s">
+          Build a systematic trading capability without building a quant department.
+        </p>
+        <p class="rise mt-3 text-sm text-slate-400" style="--d:.1s">For boutique wealth managers, family offices, and prop firms.</p>
+        <div class="rise mt-10 flex flex-wrap items-center gap-x-8 gap-y-4" style="--d:.14s">
+          <a href="mailto:jonathon.brown@daemoncap.com?subject=Technical%20demo%20request" class="group inline-flex items-center gap-3 bg-white px-6 py-3.5 text-[15px] font-semibold text-slate-950 transition-colors hover:bg-emerald-200">
+            Book a Technical Demo
+            <svg class="transition-transform duration-300 group-hover:translate-x-0.5" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg>
+          </a>
+          <a href="#architecture" class="inline-flex items-center gap-2 text-[15px] text-slate-300 underline decoration-slate-600 transition-colors hover:text-white hover:decoration-white">
+            See the six-agent architecture
+          </a>
+        </div>
+      </div>
+
+      <!-- Signature: one ticket moving through the desk -->
+      <section class="border-t border-white/10 bg-slate-950/85" aria-label="Simulated desk session">
+        <div class="mx-auto max-w-7xl px-6 pb-6 pt-4">
+          <div class="flex flex-col gap-1 text-xs text-slate-400 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+            <span>Simulated session. Sample data, not market results.</span>
+            <span class="flex items-baseline gap-5">
+              <span>Ticket <span id="ticket" class="wide font-semibold text-slate-200">NVDA long</span></span>
+              <button id="motion-toggle" type="button" class="-my-2 py-2 text-slate-300 underline decoration-slate-600 underline-offset-4 transition-colors hover:text-white">Pause motion</button>
+            </span>
+          </div>
+          <ol id="strip" class="mt-4 grid grid-cols-3 gap-x-3 gap-y-4 lg:grid-cols-6 lg:gap-6">
+            <li class="stage" data-state="idle"><span class="stage-bar"><span></span></span><span class="mt-3 flex items-center gap-1.5"><span class="wide text-sm font-semibold">Argus</span><svg class="stage-icon icon-pass text-emerald-400" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 6.5l2.5 2.5L10 3.5"/></svg><svg class="stage-icon icon-reject text-slate-400" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6"/></svg></span><span class="hidden text-xs text-slate-400 lg:block">Market Scout</span><span class="stage-msg mt-2 hidden h-[3.6rem] overflow-hidden text-[13px] leading-snug text-slate-300 lg:block"></span></li>
+            <li class="stage" data-state="idle"><span class="stage-bar"><span></span></span><span class="mt-3 flex items-center gap-1.5"><span class="wide text-sm font-semibold">Echo</span><svg class="stage-icon icon-pass text-emerald-400" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 6.5l2.5 2.5L10 3.5"/></svg><svg class="stage-icon icon-reject text-slate-400" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6"/></svg></span><span class="hidden text-xs text-slate-400 lg:block">Sentiment Analyst</span><span class="stage-msg mt-2 hidden h-[3.6rem] overflow-hidden text-[13px] leading-snug text-slate-300 lg:block"></span></li>
+            <li class="stage" data-state="idle"><span class="stage-bar"><span></span></span><span class="mt-3 flex items-center gap-1.5"><span class="wide text-sm font-semibold">Janus</span><svg class="stage-icon icon-pass text-emerald-400" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 6.5l2.5 2.5L10 3.5"/></svg><svg class="stage-icon icon-reject text-slate-400" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6"/></svg></span><span class="hidden text-xs text-slate-400 lg:block">Strategist</span><span class="stage-msg mt-2 hidden h-[3.6rem] overflow-hidden text-[13px] leading-snug text-slate-300 lg:block"></span></li>
+            <li class="stage" data-state="idle" data-warden><span class="stage-bar"><span></span></span><span class="mt-3 flex items-center gap-1.5"><span class="wide text-sm font-semibold">Warden</span><svg class="stage-icon icon-pass text-emerald-400" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 6.5l2.5 2.5L10 3.5"/></svg><svg class="stage-icon icon-reject text-slate-400" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6"/></svg></span><span class="hidden text-xs text-slate-400 lg:block">Risk Officer</span><span class="stage-msg mt-2 hidden h-[3.6rem] overflow-hidden text-[13px] leading-snug text-slate-300 lg:block"></span></li>
+            <li class="stage" data-state="idle"><span class="stage-bar"><span></span></span><span class="mt-3 flex items-center gap-1.5"><span class="wide text-sm font-semibold">Hermes</span><svg class="stage-icon icon-pass text-emerald-400" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 6.5l2.5 2.5L10 3.5"/></svg><svg class="stage-icon icon-reject text-slate-400" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6"/></svg></span><span class="hidden text-xs text-slate-400 lg:block">Execution Trader</span><span class="stage-msg mt-2 hidden h-[3.6rem] overflow-hidden text-[13px] leading-snug text-slate-300 lg:block"></span></li>
+            <li class="stage" data-state="idle"><span class="stage-bar"><span></span></span><span class="mt-3 flex items-center gap-1.5"><span class="wide text-sm font-semibold">Atlas</span><svg class="stage-icon icon-pass text-emerald-400" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 6.5l2.5 2.5L10 3.5"/></svg><svg class="stage-icon icon-reject text-slate-400" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6"/></svg></span><span class="hidden text-xs text-slate-400 lg:block">Desk Chief</span><span class="stage-msg mt-2 hidden h-[3.6rem] overflow-hidden text-[13px] leading-snug text-slate-300 lg:block"></span></li>
+          </ol>
+          <p id="stage-live" class="mt-3 h-[3.6rem] overflow-hidden text-[13px] leading-snug text-slate-300 lg:hidden"></p>
+        </div>
+      </section>
+    </section>
+
+    <!-- Problem and solution -->
+    <div id="problem" class="scroll-mt-20">
+    <section class="panel bg-slate-950">
+      <div class="mx-auto grid max-w-7xl gap-x-12 gap-y-10 px-6 py-24 sm:py-32 lg:grid-cols-12">
+        <h2 data-reveal class="wide text-balance text-[clamp(1.9rem,3.6vw,3.25rem)] font-semibold leading-[1.04] tracking-[-0.03em] lg:col-span-5">Your clients compare capability, not headcount.</h2>
+        <div class="lg:col-span-6 lg:col-start-7">
+          <p class="max-w-[62ch] text-lg leading-relaxed text-slate-300">High-net-worth investors increasingly expect the research depth and operating discipline associated with scaled quantitative firms. Building that capability in-house demands scarce engineering, data, quant, and risk talent. For independent firms, the choice can become a costly buildout or a widening capability gap.</p>
+          <ul class="mt-10 border-t border-slate-800" aria-label="The in-house choice">
+            <li class="flex flex-col gap-1 border-b border-slate-800 py-5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+              <span class="wide text-xl text-slate-400 line-through decoration-slate-600 sm:shrink-0 sm:whitespace-nowrap sm:text-2xl">A costly buildout</span>
+              <span class="text-sm text-slate-400 sm:max-w-[20ch] sm:text-right">Engineering, data, quant, and risk hires</span>
+            </li>
+            <li class="flex flex-col gap-1 border-b border-slate-800 py-5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+              <span class="wide text-xl text-slate-400 line-through decoration-slate-600 sm:shrink-0 sm:whitespace-nowrap sm:text-2xl">A widening capability gap</span>
+              <span class="text-sm text-slate-400 sm:max-w-[20ch] sm:text-right">Research depth investors increasingly expect</span>
+            </li>
+          </ul>
+        </div>
+
+        <h2 data-reveal class="wide mt-12 text-balance text-[clamp(1.9rem,3.6vw,3.25rem)] font-semibold leading-[1.04] tracking-[-0.03em] lg:col-span-5 lg:mt-24">A white-label desk, run on your terms.</h2>
+        <div class="lg:col-span-6 lg:col-start-7 lg:mt-24">
+          <p class="max-w-[62ch] text-lg leading-relaxed text-slate-300">Daemon Capital licenses a white-label AI swing-trading desk designed to automate the daily workflow, from market research and thesis formation through deterministic risk checks, execution, and journaling. Deploy it locally, configure it around your firm's operating policies, and use your firm's broker environment and capital.</p>
+          <p class="mt-4 max-w-[62ch] text-lg leading-relaxed text-white">Daemon Capital licenses and maintains software; it does not manage retail money.</p>
+        </div>
+        <ol class="rail relative grid border-l border-slate-700 md:grid-cols-5 md:border-l-0 md:border-t lg:col-span-12" aria-label="The daily workflow">
+          <li class="relative py-3 pl-6 md:py-0 md:pl-0 md:pr-6 md:pt-5"><span class="marker bg-blue-400" aria-hidden="true"></span><span class="text-[15px] text-slate-200">Market research</span></li>
+          <li class="relative py-3 pl-6 md:py-0 md:pl-0 md:pr-6 md:pt-5"><span class="marker bg-blue-400" aria-hidden="true"></span><span class="text-[15px] text-slate-200">Thesis formation</span></li>
+          <li class="relative py-3 pl-6 md:py-0 md:pl-0 md:pr-6 md:pt-5"><span class="marker bg-emerald-400" aria-hidden="true"></span><span class="text-[15px] text-white">Deterministic risk checks</span></li>
+          <li class="relative py-3 pl-6 md:py-0 md:pl-0 md:pr-6 md:pt-5"><span class="marker bg-blue-400" aria-hidden="true"></span><span class="text-[15px] text-slate-200">Execution</span></li>
+          <li class="relative py-3 pl-6 md:py-0 md:pl-0 md:pr-6 md:pt-5"><span class="marker bg-blue-400" aria-hidden="true"></span><span class="text-[15px] text-slate-200">Journaling</span></li>
+        </ol>
+      </div>
+    </section>
+    </div>
+
+    <!-- Architecture -->
+    <div id="architecture" class="scroll-mt-20">
+    <section class="panel bg-[#030a1c]">
+      <div class="mx-auto max-w-7xl px-6 py-24 sm:py-32">
+        <h2 data-reveal class="wide max-w-[20ch] text-balance text-[clamp(1.9rem,3.6vw,3.25rem)] font-semibold leading-[1.04] tracking-[-0.03em]">Six agents. One governed workflow.</h2>
+
+        <!-- The desk dashboard, drawn with sample data; it tilts and zooms in as it scrolls into view -->
+        <figure class="dash-wrap mt-14" aria-labelledby="dash-cap">
+          <div class="dash overflow-clip border border-slate-700/80 bg-[#050d22] text-xs shadow-[0_40px_80px_-32px_rgb(0_0_0/0.85)]" aria-hidden="true">
+            <div class="flex items-center gap-3 border-b border-slate-800 px-4 py-2.5">
+              <span class="border border-slate-800 px-2 py-0.5 text-[11px] text-slate-400">127.0.0.1:8000</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-slate-800 px-5 py-3">
+              <span class="wide text-sm font-semibold text-white">Trading floor</span>
+              <span class="border border-blue-400/50 px-1.5 py-0.5 text-[11px] font-semibold text-blue-300">SIM</span>
+              <span class="text-slate-400">Orders <span class="text-emerald-300">on</span></span>
+              <span class="text-slate-400">Auto-run <span class="text-emerald-300">on</span></span>
+              <span class="hidden text-slate-400 sm:inline">Day 14</span>
+              <span class="ml-auto border border-slate-400 px-2.5 py-1 text-[11px] font-semibold text-white">Kill switch</span>
+            </div>
+            <div class="grid gap-px bg-slate-800 md:grid-cols-12">
+              <div class="bg-[#050d22] p-5 md:col-span-5">
+                <p class="text-slate-400">Equity</p>
+                <p class="mt-1"><span class="xwide text-2xl font-semibold text-white">$101,842</span> <span class="ml-2 text-emerald-300">+0.31% today</span></p>
+                <svg class="mt-4 h-24 w-full" viewBox="0 0 300 90" preserveAspectRatio="none"><path d="M0,59.4 L5,60.3 L10,60.9 L15,63.1 L20,61.5 L25,59.8 L30,60.8 L35,61.5 L40,60.0 L45,60.8 L50,59.9 L55,61.2 L60,58.7 L65,56.8 L70,58.8 L75,57.7 L80,56.0 L85,57.5 L90,57.9 L95,55.6 L100,55.6 L105,56.2 L110,54.0 L115,54.6 L120,52.1 L125,50.8 L130,48.1 L135,46.1 L140,48.6 L145,47.7 L150,50.3 L155,49.6 L160,49.9 L165,51.8 L170,52.6 L175,50.0 L180,50.2 L185,50.7 L190,48.6 L195,45.9 L200,47.8 L205,47.6 L210,45.5 L215,44.9 L220,43.0 L225,44.4 L230,44.1 L235,41.5 L240,43.1 L245,40.4 L250,38.8 L255,35.8 L260,36.9 L265,34.3 L270,34.2 L275,31.5 L280,31.1 L285,31.9 L290,31.8 L295,31.2 L300,30.0" fill="none" stroke="#34d399" stroke-width="1.5" vector-effect="non-scaling-stroke"/><line x1="0" y1="62" x2="300" y2="62" stroke="#334155" stroke-dasharray="2 4" vector-effect="non-scaling-stroke"/></svg>
+                <p class="mt-2 text-slate-400">Started at $100,000 in sim</p>
+              </div>
+              <div class="bg-[#050d22] p-5 md:col-span-3">
+                <p class="text-slate-400">Risk limits <span class="text-slate-300">set by you</span></p>
+                <dl class="mt-3 space-y-2">
+                  <div class="flex justify-between gap-3"><dt class="text-slate-300">Risk per trade</dt><dd class="text-white">0.5%</dd></div>
+                  <div class="flex justify-between gap-3"><dt class="text-slate-300">Max position</dt><dd class="text-white">10%</dd></div>
+                  <div class="flex justify-between gap-3"><dt class="text-slate-300">Open positions</dt><dd class="text-white">2 of 5</dd></div>
+                  <div class="flex justify-between gap-3"><dt class="text-slate-300">Daily loss brake</dt><dd class="text-emerald-300">2%, armed</dd></div>
+                  <div class="flex justify-between gap-3"><dt class="text-slate-300">Earnings blackout</dt><dd class="text-white">5 days</dd></div>
+                  <div class="flex justify-between gap-3"><dt class="text-slate-300">Shorts</dt><dd class="text-white">Off</dd></div>
+                </dl>
+              </div>
+              <div class="hidden bg-[#050d22] p-5 md:col-span-4 md:block">
+                <p class="text-slate-400">Desk</p>
+                <ul class="mt-2 divide-y divide-slate-800">
+                  <li class="flex items-baseline justify-between gap-3 py-1.5"><span><span class="font-semibold text-white">Atlas</span> <span class="text-slate-400">Desk Chief</span></span><span class="text-right text-slate-300">Journal written</span></li>
+                  <li class="flex items-baseline justify-between gap-3 py-1.5"><span><span class="font-semibold text-white">Argus</span> <span class="text-slate-400">Market Scout</span></span><span class="text-right text-slate-300">3 setups</span></li>
+                  <li class="flex items-baseline justify-between gap-3 py-1.5"><span><span class="font-semibold text-white">Echo</span> <span class="text-slate-400">Sentiment Analyst</span></span><span class="text-right text-slate-300">3 scored</span></li>
+                  <li class="flex items-baseline justify-between gap-3 py-1.5"><span><span class="font-semibold text-white">Janus</span> <span class="text-slate-400">Strategist</span></span><span class="text-right text-slate-300">3 tickets</span></li>
+                  <li class="flex items-baseline justify-between gap-3 py-1.5"><span><span class="font-semibold text-white">Warden</span> <span class="text-slate-400">Risk Officer</span></span><span class="text-right text-slate-300">1 rejected, 1 reduced</span></li>
+                  <li class="flex items-baseline justify-between gap-3 py-1.5"><span><span class="font-semibold text-white">Hermes</span> <span class="text-slate-400">Execution Trader</span></span><span class="text-right text-slate-300">2 brackets sent</span></li>
+                </ul>
+              </div>
+              <div class="bg-[#050d22] p-5 md:col-span-7">
+                <p class="text-slate-400">Tickets today</p>
+                <table class="mt-3 w-full text-left">
+                  <thead class="text-slate-400"><tr><th class="pb-2 font-normal">Ticket</th><th class="hidden pb-2 font-normal sm:table-cell">Setup</th><th class="pb-2 font-normal">Qty</th><th class="pb-2 font-normal">R:R</th><th class="hidden pb-2 font-normal sm:table-cell">Order</th><th class="pb-2 text-right font-normal">Warden</th></tr></thead>
+                  <tbody class="divide-y divide-slate-800">
+                    <tr><td class="py-2 text-slate-400 line-through decoration-slate-400">NVDA long</td><td class="hidden py-2 text-slate-400 sm:table-cell">Breakout</td><td class="py-2 text-slate-400">0</td><td class="py-2 text-slate-400">2.4</td><td class="hidden py-2 text-slate-400 sm:table-cell">None</td><td class="py-2 text-right text-slate-300">Rejected: earnings</td></tr>
+                    <tr><td class="py-2 text-white">MSFT long</td><td class="hidden py-2 text-slate-300 sm:table-cell">Higher low</td><td class="py-2 text-white">60 <span class="text-slate-400 line-through">120</span></td><td class="py-2 text-white">1.9</td><td class="hidden py-2 text-blue-300 sm:table-cell">Bracket, GTC</td><td class="py-2 text-right text-emerald-300">Reduced</td></tr>
+                    <tr><td class="py-2 text-white">AAPL long</td><td class="hidden py-2 text-slate-300 sm:table-cell">Pullback</td><td class="py-2 text-white">64</td><td class="py-2 text-white">2.1</td><td class="hidden py-2 text-blue-300 sm:table-cell">Bracket, GTC</td><td class="py-2 text-right text-emerald-300">Passed</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="bg-[#050d22] p-5 md:col-span-5">
+                <p class="text-slate-400">Event journal</p>
+                <ol class="journal mt-3 space-y-2 leading-snug">
+                  <li class="jl flex gap-3" style="--i:0"><span class="w-14 shrink-0 text-slate-400">10:00:02</span><span class="w-12 shrink-0 font-semibold text-white">Atlas</span><span class="text-slate-300">Cycle started. Watchlist: 8 symbols.</span></li>
+                  <li class="jl flex gap-3" style="--i:1"><span class="w-14 shrink-0 text-slate-400">10:00:05</span><span class="w-12 shrink-0 font-semibold text-white">Argus</span><span class="text-slate-300">3 setups on completed daily bars.</span></li>
+                  <li class="jl flex gap-3" style="--i:2"><span class="w-14 shrink-0 text-slate-400">10:00:07</span><span class="w-12 shrink-0 font-semibold text-white">Echo</span><span class="text-slate-300">News scored: NVDA +0.6, MSFT +0.1, AAPL +0.3.</span></li>
+                  <li class="jl flex gap-3" style="--i:3"><span class="w-14 shrink-0 text-slate-400">10:00:11</span><span class="w-12 shrink-0 font-semibold text-white">Janus</span><span class="text-slate-300">Tickets proposed: NVDA, MSFT, AAPL.</span></li>
+                  <li class="jl flex gap-3" style="--i:4"><span class="w-14 shrink-0 text-slate-400">10:00:12</span><span class="w-12 shrink-0 font-semibold text-white">Warden</span><span class="text-slate-400">NVDA rejected: earnings in 3 trading days.</span></li>
+                  <li class="jl flex gap-3" style="--i:5"><span class="w-14 shrink-0 text-slate-400">10:00:13</span><span class="w-12 shrink-0 font-semibold text-white">Warden</span><span class="text-emerald-300">MSFT reduced: 120 to 60 shares.</span></li>
+                  <li class="jl flex gap-3" style="--i:6"><span class="w-14 shrink-0 text-slate-400">10:00:14</span><span class="w-12 shrink-0 font-semibold text-white">Hermes</span><span class="text-slate-300">Paper brackets sent: MSFT, AAPL. GTC.</span></li>
+                  <li class="jl flex gap-3" style="--i:7"><span class="w-14 shrink-0 text-slate-400">10:00:15</span><span class="w-12 shrink-0 font-semibold text-white">Atlas</span><span class="text-slate-300">Cycle complete. Journal written.</span></li>
+                </ol>
+              </div>
+            </div>
+          </div>
+          <figcaption id="dash-cap" class="mt-4 text-xs text-slate-400">The desk dashboard in a simulated session: equity, the risk limits you set, the six agents, today's tickets with NVDA rejected and MSFT reduced, and the event journal. Sample data, not market results.</figcaption>
+        </figure>
+
+        <!-- Atlas oversees the whole cycle -->
+        <div class="mt-20 border border-slate-800 px-6 py-5 sm:flex sm:items-baseline sm:gap-6">
+          <h3 class="shrink-0"><span class="wide text-lg font-semibold">Atlas</span> <span class="ml-1 text-sm text-slate-400">Desk Chief</span></h3>
+          <p class="mt-1 text-slate-300 sm:mt-0">Orchestrates the daily cycle and keeps the desk's work coordinated.</p>
+        </div>
+
+        <div class="mt-6 grid gap-6 lg:grid-cols-4 lg:gap-10">
+          <!-- Inputs -->
+          <div class="flow grid gap-6 lg:gap-4" style="--d:0s">
+            <article class="border border-slate-800 bg-slate-950 p-6">
+              <h3><span class="wide text-lg font-semibold">Argus</span> <span class="ml-1 text-sm text-slate-400">Market Scout</span></h3>
+              <p class="mt-3 text-[15px] leading-relaxed text-slate-300">Processes Alpaca daily <span class="text-blue-300">1Day bars</span> and technical indicators.</p>
+              <p class="mt-4 text-xs text-blue-300">Input: daily bars</p>
+            </article>
+            <article class="border border-slate-800 bg-slate-950 p-6">
+              <h3><span class="wide text-lg font-semibold">Echo</span> <span class="ml-1 text-sm text-slate-400">Sentiment Analyst</span></h3>
+              <p class="mt-3 text-[15px] leading-relaxed text-slate-300">Scores news and the market narrative around each symbol.</p>
+              <p class="mt-4 text-xs text-blue-300">Input: news feed</p>
+            </article>
+            <i aria-hidden="true"></i>
+          </div>
+
+          <article class="flow self-center border border-slate-800 bg-slate-950 p-6" style="--d:.45s">
+            <h3><span class="wide text-lg font-semibold">Janus</span> <span class="ml-1 text-sm text-slate-400">Strategist</span></h3>
+            <p class="mt-3 text-[15px] leading-relaxed text-slate-300">Weighs bull and bear cases and proposes setups for review by the risk engine.</p>
+            <i aria-hidden="true"></i>
+          </article>
+
+          <article class="flow self-center border border-emerald-400/40 bg-slate-950 p-6" style="--d:.9s">
+            <h3><span class="wide text-lg font-semibold">Warden</span> <span class="ml-1 text-sm text-slate-400">Risk Officer</span></h3>
+            <p class="mt-3 text-[15px] leading-relaxed text-slate-300">Applies the <span class="text-emerald-300">2% daily loss brake</span>, <span class="text-emerald-300">five-day earnings blackout</span> for new entries, and <span class="text-emerald-300">deterministic position sizing</span>.</p>
+            <p class="mt-3 text-[15px] leading-relaxed text-white">Its controls can reject or reduce a trade, never loosen the rules.</p>
+            <i aria-hidden="true"></i>
+          </article>
+
+          <div class="self-center">
+            <article class="border border-slate-800 bg-slate-950 p-6">
+              <h3><span class="wide text-lg font-semibold">Hermes</span> <span class="ml-1 text-sm text-slate-400">Execution Trader</span></h3>
+              <p class="mt-3 text-[15px] leading-relaxed text-slate-300">Routes approved entries as <span class="text-blue-300">GTC bracket orders</span> with an entry, stop-loss, and target.</p>
+            </article>
+            <!-- Bracket legs: the order Hermes sends -->
+            <div class="mt-4 space-y-3 text-xs" role="img" aria-label="Bracket order: target above, entry in the middle, stop-loss below, good till canceled">
+              <div class="flex items-center gap-3"><span class="w-16 text-emerald-300">Target</span><span class="flex-1 border-t border-dashed border-emerald-400/70"></span></div>
+              <div class="flex items-center gap-3"><span class="w-16 text-slate-200">Entry</span><span class="flex-1 border-t border-slate-300"></span><span class="text-blue-300">GTC</span></div>
+              <div class="flex items-center gap-3"><span class="w-16 text-slate-400">Stop-loss</span><span class="flex-1 border-t border-dashed border-slate-500"></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    </div>
+
+    <!-- Pricing -->
+    <div id="pricing" class="scroll-mt-20">
+    <section class="panel bg-slate-950">
+      <div class="mx-auto grid max-w-7xl gap-x-12 gap-y-12 px-6 py-24 sm:py-32 lg:grid-cols-12">
+        <div class="lg:col-span-4">
+          <h2 data-reveal class="wide text-balance text-[clamp(1.9rem,3.6vw,3.25rem)] font-semibold leading-[1.04] tracking-[-0.03em]">Commercial model</h2>
+          <p class="mt-6 max-w-[40ch] leading-relaxed text-slate-400">Daemon Capital licenses and maintains software; it does not manage retail money.</p>
+        </div>
+        <div class="lg:col-span-7 lg:col-start-6">
+          <dl class="border-t border-slate-700">
+            <div class="flex flex-col border-b border-slate-800 py-7 sm:flex-row sm:items-end">
+              <dt>
+                <span class="block text-lg text-white">Setup fee</span>
+                <span class="mt-1 block text-sm text-slate-400">Upfront</span>
+              </dt>
+              <span class="leader hidden sm:block" aria-hidden="true"></span>
+              <dd class="mt-3 sm:mt-0 xwide text-[clamp(1.9rem,4vw,3rem)] font-semibold leading-none tracking-[-0.03em]">$50,000</dd>
+            </div>
+            <div class="flex flex-col border-b border-slate-800 py-7 sm:flex-row sm:items-end">
+              <dt>
+                <span class="block text-lg text-white">API maintenance retainer</span>
+                <span class="mt-1 block text-sm text-slate-400">Monthly</span>
+              </dt>
+              <span class="leader hidden sm:block" aria-hidden="true"></span>
+              <dd class="mt-3 whitespace-nowrap sm:mt-0"><span class="xwide text-[clamp(1.9rem,4vw,3rem)] font-semibold leading-none tracking-[-0.03em]">$5,000</span><span class="ml-1 text-base text-slate-400">/month</span></dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </section>
+    </div>
+
+    <!-- Demo CTA -->
+    <div id="demo">
+    <section class="panel relative bg-[#030a1c]">
+      <div class="mx-auto max-w-7xl px-6 py-24 sm:py-32">
+        <h2 data-reveal class="wide max-w-[16ch] text-balance text-[clamp(2.2rem,5vw,4.5rem)] font-semibold leading-[1] tracking-[-0.035em]">Schedule a technical demo.</h2>
+        <p class="mt-8 max-w-[58ch] text-lg leading-relaxed text-slate-300">Review the local deployment model, daily data-to-decision flow, Warden's risk gates, event journal, kill switch, and bracket-order lifecycle.</p>
+        <div class="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
+          <a href="mailto:jonathon.brown@daemoncap.com?subject=Technical%20demo%20request" class="group inline-flex items-center gap-3 bg-white px-6 py-3.5 text-[15px] font-semibold text-slate-950 transition-colors hover:bg-emerald-200">
+            Book a Technical Demo
+            <svg class="transition-transform duration-300 group-hover:translate-x-0.5" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg>
+          </a>
+          <a href="mailto:jonathon.brown@daemoncap.com" class="text-[15px] text-slate-300 underline decoration-slate-600 transition-colors hover:text-white hover:decoration-white">jonathon.brown@daemoncap.com</a>
+        </div>
+
+        <aside class="mt-20 flex max-w-3xl gap-4 border border-slate-800 p-6" aria-label="Current demonstration scope">
+          <svg class="mt-0.5 shrink-0 text-blue-300" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="9" cy="9" r="7.25"/><path d="M9 8v5M9 5.25v.01"/></svg>
+          <div>
+            <p class="text-sm font-semibold text-white">Current demonstration scope</p>
+            <p class="mt-2 text-sm leading-relaxed text-slate-400">The current build operates in simulation and Alpaca paper trading. Live trading is not enabled. Risk controls define operating limits; they do not eliminate market risk or guarantee results.</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+    </div>
+  </main>
+
+  <footer class="mt-[var(--gutter)]">
+    <div class="mx-auto flex max-w-7xl flex-col gap-4 px-6 py-10 text-sm text-slate-400 sm:flex-row sm:items-center sm:justify-between">
+      <p><span class="wide font-semibold text-slate-300">Daemon Capital</span> <span class="ml-2">&copy; 2026</span></p>
+      <a class="transition-colors hover:text-white" href="mailto:jonathon.brown@daemoncap.com">jonathon.brown@daemoncap.com</a>
+    </div>
+  </footer>
+
+  <script>
+  (() => {
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const hero = document.getElementById('top');
+    let heroVisible = true;
+    new IntersectionObserver(([e]) => { heroVisible = e.isIntersecting; }).observe(hero);
+
+    // Section headlines: one span per word so scroll can light them in order.
+    document.querySelectorAll('[data-reveal]').forEach(h => {
+      const words = h.textContent.trim().split(/\s+/);
+      h.textContent = '';
+      words.forEach((word, i) => {
+        const span = document.createElement('span');
+        span.className = 'w'; span.style.setProperty('--i', i); span.textContent = word;
+        h.append(span, i < words.length - 1 ? ' ' : '');
+      });
+    });
+
+    // One control pauses every moving part (WCAG 2.2.2).
+    let paused = false;
+    const toggle = document.getElementById('motion-toggle');
+    toggle.addEventListener('click', () => {
+      paused = !paused;
+      toggle.textContent = paused ? 'Play motion' : 'Pause motion';
+      document.documentElement.classList.toggle('motion-paused', paused);
+    });
+
+    // Nav gains a solid ground once the hero scrolls under it.
+    const nav = document.getElementById('nav');
+    const onScroll = () => nav.classList.toggle('nav-solid', scrollY > 24);
+    addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+    /* ---------- Ticket strip: AI proposes, rules decide ---------- */
+    const stages = [...document.querySelectorAll('#strip .stage')];
+    const names = ['Argus', 'Echo', 'Janus', 'Warden', 'Hermes', 'Atlas'];
+    const ticket = document.getElementById('ticket');
+    const live = document.getElementById('stage-live');
+    const P = 'pass', R = 'reject', S = 'skip';
+    const scenarios = [
+      { ticket: 'NVDA long', rejected: true, steps: [
+        [P, 'Breakout above the 20-day high on 1.8x volume.'],
+        [P, 'News score +0.6. Narrative strong.'],
+        [P, 'Long setup proposed for review.'],
+        [R, 'Earnings in 3 trading days. Rejected by the five-day blackout.'],
+        [S, 'No order. Nothing to route.'],
+        [P, "Rejection journaled with Warden's note."] ] },
+      { ticket: 'MSFT long', steps: [
+        [P, 'Higher low held for four sessions.'],
+        [P, 'News score +0.1. Headlines mixed.'],
+        [P, 'Bull case narrowly ahead. Setup proposed.'],
+        [P, 'Rules pass. Review reduced size: 120 to 60 shares.'],
+        [P, 'Paper bracket sent at reduced size. GTC.'],
+        [P, 'Cycle complete. Journal written.'] ] },
+      { ticket: 'AAPL long', steps: [
+        [P, 'Setup on completed daily bars: pullback to the 20-day average.'],
+        [P, 'News score +0.3. Narrative steady.'],
+        [P, 'Bull case wins the debate. Stop below the 10-day low.'],
+        [P, 'All rules pass. Sized from stop distance: 64 shares.'],
+        [P, 'Paper bracket sent: entry, stop-loss, target. GTC.'],
+        [P, 'Cycle complete. Journal written.'] ] }
+    ];
+    const setStage = (i, state, msg) => {
+      const li = stages[i];
+      li.dataset.state = state;
+      li.querySelector('.stage-msg').textContent = msg || '';
+    };
+    const showScenario = (s, upTo) => {
+      ticket.textContent = s.ticket;
+      ticket.toggleAttribute('data-rejected', !!s.rejected && upTo >= 3);
+      stages.forEach((_, i) => i <= upTo ? setStage(i, s.steps[i][0], s.steps[i][1]) : setStage(i, 'idle', ''));
+      const last = Math.min(upTo, 5);
+      live.textContent = upTo >= 0 ? `${names[last]}: ${s.steps[last][1]}` : '';
+    };
+
+    if (reduce) {
+      showScenario(scenarios.find(s => s.rejected), 5); // the rejection is the point; show it settled
+    } else {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      const whenVisible = async () => { while (paused || !heroVisible || document.hidden) await wait(400); };
+      (async function loop() {
+        for (let n = 0; ; n = (n + 1) % scenarios.length) {
+          const s = scenarios[n];
+          showScenario(s, -1);
+          await wait(200);
+          for (let i = 0; i < 6; i++) {
+            await whenVisible();
+            if (s.steps[i][0] === S) {
+              setStage(i, S, s.steps[i][1]);
+              live.textContent = `${names[i]}: ${s.steps[i][1]}`;
+              await wait(700);
+              continue;
+            }
+            setStage(i, 'active', s.steps[i][1]);
+            live.textContent = `${names[i]}: ${s.steps[i][1]}`;
+            await wait(800);
+            setStage(i, s.steps[i][0], s.steps[i][1]);
+            if (i === 3 && s.rejected) ticket.setAttribute('data-rejected', '');
+            await wait(i === 3 ? 1100 : 200);
+          }
+          await wait(2600);
+        }
+      })();
+    }
+
+    /* ---------- WebGL hero: a field of procedural daily candles ---------- */
+    const canvas = document.getElementById('field');
+    // antialias off: the candles are axis-aligned rectangles.
+    const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'low-power' });
+    if (!gl) { canvas.remove(); return; }
+    const LANES = 14, DAYS = 80;
+
+    const vs = `#version 300 es
+      precision highp float;
+      uniform mat4 uVP; uniform float uT;
+      out vec3 vCol; out float vFade;
+      float h(float n){ return fract(sin(n) * 43758.5453123); }
+      float nz(float x){ float i = floor(x), f = fract(x); f = f*f*(3.-2.*f); return mix(h(i), h(i+1.), f)*2.-1.; }
+      // Slow trend plus a per-day move, so every candle has a real body.
+      float px(float d, float s){ return nz(d*.05+s)*1.1 + nz(d*.16+s*1.9)*.4 + (h(d*1.37+s*9.1)*2.-1.)*.32; }
+      void main(){
+        int lane = gl_InstanceID / ${DAYS};
+        int day = gl_InstanceID - lane * ${DAYS};
+        float L = float(lane), s = L*7.13 + 3.;
+        float fr = fract(uT), d = float(day) + floor(uT);
+        float o = px(d-1., s), c = px(d, s);
+        float hi = max(o,c) + .03 + h(d*2.31+s)*.24;
+        float lo = min(o,c) - .03 - h(d*1.73+s*1.3)*.24;
+        int v = gl_VertexID % 6; bool body = gl_VertexID >= 6;
+        float qx = (v==1||v==2||v==4) ? 1. : 0.;
+        float qy = (v==2||v==4||v==5) ? 1. : 0.;
+        float w = body ? .3 : .045;
+        float y0 = body ? min(o,c) : lo;
+        float y1 = body ? max(max(o,c), min(o,c)+.04) : hi;
+        float t = float(day) - fr;
+        vec3 p = vec3((t - float(${DAYS})*.5)*.9 + (qx-.5)*w*.9, mix(y0, y1, qy)*1.5, -L*2.4);
+        gl_Position = uVP * vec4(p, 1.);
+        vCol = c >= o ? vec3(.204,.827,.6) : vec3(.392,.455,.545);
+        float edge = smoothstep(0., 8., t) * smoothstep(0., 8., float(${DAYS}) - 1. - t);
+        vFade = edge * mix(1., .3, L / float(${LANES} - 1)) * (lane == 1 ? 1. : .8);
+      }`;
+    const fs = `#version 300 es
+      precision mediump float;
+      in vec3 vCol; in float vFade; out vec4 o;
+      void main(){ o = vec4(mix(vec3(.008,.024,.09), vCol, vFade*.9), 1.); }`;
+
+    const compile = (type, src) => { const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); return sh; };
+    let ready = false, uVP = null, uT = null;
+    const init = () => {
+      try {
+        const prog = gl.createProgram();
+        gl.attachShader(prog, compile(gl.VERTEX_SHADER, vs));
+        gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fs));
+        gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+        gl.useProgram(prog);
+        gl.bindVertexArray(gl.createVertexArray());
+        gl.enable(gl.DEPTH_TEST);
+        gl.clearColor(.008, .024, .09, 1);
+        uVP = gl.getUniformLocation(prog, 'uVP'); uT = gl.getUniformLocation(prog, 'uT');
+        return true;
+      } catch (err) { console.warn('Hero field disabled:', err); return false; }
+    };
+    ready = init();
+    if (!ready) { canvas.remove(); return; }
+
+    // Minimal column-major matrix helpers.
+    const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+    const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+    const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+    const norm = a => { const l = Math.hypot(...a); return a.map(x => x / l); };
+    const perspective = (fov, asp, n, f) => { const t = 1 / Math.tan(fov / 2), nf = 1 / (n - f);
+      return [t/asp,0,0,0, 0,t,0,0, 0,0,(f+n)*nf,-1, 0,0,2*f*n*nf,0]; };
+    const lookAt = (e, c) => { const z = norm(sub(e, c)), x = norm(cross([0,1,0], z)), y = cross(z, x);
+      return [x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0, -dot(x,e),-dot(y,e),-dot(z,e),1]; };
+    const mul = (a, b) => { const r = new Array(16);
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k*4+j] * b[i*4+k]; r[i*4+j] = s; }
+      return r; };
+
+    let w = 0, hgt = 0;
+    const resize = () => {
+      const dpr = Math.min(devicePixelRatio || 1, 1.5);
+      w = Math.round(canvas.clientWidth * dpr); hgt = Math.round(canvas.clientHeight * dpr);
+      if (canvas.width !== w || canvas.height !== hgt) { canvas.width = w; canvas.height = hgt; }
+      gl.viewport(0, 0, w, hgt);
+    };
+    const mouse = [0, 0], cam = [0, 0];
+    if (!reduce) addEventListener('pointermove', e => { mouse[0] = e.clientX / innerWidth - .5; mouse[1] = e.clientY / innerHeight - .5; }, { passive: true });
+
+    const draw = time => {
+      if (!ready) return;
+      resize();
+      cam[0] += (mouse[0] - cam[0]) * .08; cam[1] += (mouse[1] - cam[1]) * .08;
+      const narrow = w / hgt < 1;
+      const sp = reduce ? 0 : Math.min(scrollY / innerHeight, 1); // 0 at top, 1 once the hero has scrolled away
+      const eye = [cam[0] * 3, 9 - cam[1] * 1.5 - sp * 2.5, (narrow ? 12 : 8) - sp * 4];
+      const vp = mul(perspective(narrow ? 1.1 : 0.9, w / hgt, 0.5, 120), lookAt(eye, [0, -2 - sp * 1.5, -16]));
+      gl.uniformMatrix4fv(uVP, false, vp);
+      gl.uniform1f(uT, 40 + time * 0.00028);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, 12, LANES * DAYS);
+    };
+
+    // Survive a GPU reset or a mobile tab eviction.
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); ready = false; });
+    canvas.addEventListener('webglcontextrestored', () => { ready = init(); if (ready && reduce) draw(0); });
+
+    if (reduce) { toggle.hidden = true; new ResizeObserver(() => draw(0)).observe(canvas); return; }
+    let clock = 0, prev = performance.now(), sinceDraw = Infinity, lastY = -1;
+    const frame = t => {
+      const dt = Math.min(t - prev, 100); prev = t;
+      if (ready && !paused && heroVisible && !document.hidden) {
+        clock += dt; sinceDraw += dt;
+        // about 30fps is plenty for the idle drift; while scrolling, draw every frame so the camera keeps pace with the CSS
+        if (sinceDraw >= 33 || scrollY !== lastY) { sinceDraw = 0; lastY = scrollY; draw(clock); }
+      }
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  })();
+  </script>
+</body>
+</html>
