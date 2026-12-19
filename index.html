@@ -117,8 +117,6 @@
       }
     }
 
-    /* Term sheet leaders */
-    .leader { flex: 1; min-width: 1.5rem; border-bottom: 1px dotted #334155; margin: 0 1rem 0.45em; }
 
     @media (prefers-reduced-motion: reduce) {
       .rise { animation: none; }
@@ -147,7 +145,6 @@
         <ul class="hidden items-center gap-7 text-sm text-slate-300 md:flex">
           <li><a class="transition-colors hover:text-white" href="#problem">Problem</a></li>
           <li><a class="transition-colors hover:text-white" href="#architecture">Architecture</a></li>
-          <li><a class="transition-colors hover:text-white" href="#pricing">Pricing</a></li>
         </ul>
         <a href="mailto:jonathon.brown@daemoncap.com?subject=Technical%20demo%20request" class="whitespace-nowrap bg-white px-3 py-2 text-sm font-semibold text-slate-950 transition-colors hover:bg-emerald-200 sm:px-4">
           <span class="sm:hidden">Book a demo</span><span class="hidden sm:inline">Book a Technical Demo</span>
@@ -228,7 +225,7 @@
 
         <h2 data-reveal class="wide mt-12 text-balance text-[clamp(1.9rem,3.6vw,3.25rem)] font-semibold leading-[1.04] tracking-[-0.03em] lg:col-span-5 lg:mt-24">A white-label desk, run on your terms.</h2>
         <div class="lg:col-span-6 lg:col-start-7 lg:mt-24">
-          <p class="max-w-[62ch] text-lg leading-relaxed text-slate-300">Daemon Capital licenses a white-label AI swing-trading desk designed to automate the daily workflow, from market research and thesis formation through deterministic risk checks, execution, and journaling. Deploy it locally, configure it around your firm's operating policies, and use your firm's broker environment and capital.</p>
+          <p class="max-w-[62ch] text-lg leading-relaxed text-slate-300">Daemon Capital licenses a white-label AI swing-trading desk designed to automate the daily workflow, from market research and thesis formation through deterministic risk checks, execution, and journaling. Deploy it locally, configure it around your firm's operating policies, and run it in simulation or on an Alpaca paper account.</p>
           <p class="mt-4 max-w-[62ch] text-lg leading-relaxed text-white">Daemon Capital licenses and maintains software; it does not manage retail money.</p>
         </div>
         <ol class="rail relative grid border-l border-slate-700 md:grid-cols-5 md:border-l-0 md:border-t lg:col-span-12" aria-label="The daily workflow">
@@ -367,38 +364,6 @@
               <div class="flex items-center gap-3"><span class="w-16 text-slate-400">Stop-loss</span><span class="flex-1 border-t border-dashed border-slate-500"></span></div>
             </div>
           </div>
-        </div>
-      </div>
-    </section>
-    </div>
-
-    <!-- Pricing -->
-    <div id="pricing" class="scroll-mt-20">
-    <section class="panel bg-slate-950">
-      <div class="mx-auto grid max-w-7xl gap-x-12 gap-y-12 px-6 py-24 sm:py-32 lg:grid-cols-12">
-        <div class="lg:col-span-4">
-          <h2 data-reveal class="wide text-balance text-[clamp(1.9rem,3.6vw,3.25rem)] font-semibold leading-[1.04] tracking-[-0.03em]">Commercial model</h2>
-          <p class="mt-6 max-w-[40ch] leading-relaxed text-slate-400">Daemon Capital licenses and maintains software; it does not manage retail money.</p>
-        </div>
-        <div class="lg:col-span-7 lg:col-start-6">
-          <dl class="border-t border-slate-700">
-            <div class="flex flex-col border-b border-slate-800 py-7 sm:flex-row sm:items-end">
-              <dt>
-                <span class="block text-lg text-white">Setup fee</span>
-                <span class="mt-1 block text-sm text-slate-400">Upfront</span>
-              </dt>
-              <span class="leader hidden sm:block" aria-hidden="true"></span>
-              <dd class="mt-3 sm:mt-0 xwide text-[clamp(1.9rem,4vw,3rem)] font-semibold leading-none tracking-[-0.03em]">$50,000</dd>
-            </div>
-            <div class="flex flex-col border-b border-slate-800 py-7 sm:flex-row sm:items-end">
-              <dt>
-                <span class="block text-lg text-white">API maintenance retainer</span>
-                <span class="mt-1 block text-sm text-slate-400">Monthly</span>
-              </dt>
-              <span class="leader hidden sm:block" aria-hidden="true"></span>
-              <dd class="mt-3 whitespace-nowrap sm:mt-0"><span class="xwide text-[clamp(1.9rem,4vw,3rem)] font-semibold leading-none tracking-[-0.03em]">$5,000</span><span class="ml-1 text-base text-slate-400">/month</span></dd>
-            </div>
-          </dl>
         </div>
       </div>
     </section>
